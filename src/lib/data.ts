@@ -326,7 +326,7 @@ export const LAB_REPOS: Project[] = [
   {
     title: 'fastapi-boilerplate',
     blurb:
-      'A FastAPI service template whose one service layer runs on PostgreSQL, MySQL, SQLite or MongoDB, picked by a setup script that detects what is installed. Endpoints → services → repositories, async SQLAlchemy 2.0, Pydantic v2, structlog, RFC 7807 errors and Alembic; CI runs ruff, mypy --strict and repository contract tests against real Postgres and MongoDB.',
+      'A FastAPI service template whose one service layer runs on PostgreSQL, MySQL, SQLite or MongoDB, picked by a setup script that detects what is installed. Endpoints → services → repositories, async SQLAlchemy 2.0, Pydantic v2, structlog, RFC 7807 errors and Alembic. CI runs ruff, mypy --strict and shared repository contract tests (SQLite and a real MongoDB), and applies the migrations to PostgreSQL.',
     link: 'https://github.com/Akshat-Pandey16/fastapi-boilerplate',
     tags: ['FastAPI', 'SQLAlchemy', 'MongoDB', 'mypy'],
     year: '2025 · 2026',
