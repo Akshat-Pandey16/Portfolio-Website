@@ -1,12 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import {
+  ALL_PROJECTS,
   EXPERIENCES,
+  OPEN_SOURCE,
   PROJECTS,
   LAB_REPOS,
   CONTACT_LINKS,
   ROLE,
+  TITLE,
   SITE_URL,
   RESUME_FILE,
+  SKILL_GROUPS,
+  projectSlug,
 } from './data';
 
 describe('experiences', () => {
@@ -17,26 +22,46 @@ describe('experiences', () => {
       expect(e.role).toBeTruthy();
       expect(e.period).toBeTruthy();
       expect(['live', 'shipped']).toContain(e.status);
-      expect(e.highlights.length).toBeGreaterThan(0);
-      expect(e.stack.length).toBeGreaterThan(0);
       expect(e.metrics.length).toBeGreaterThan(0);
+      expect(e.work.length).toBeGreaterThan(0);
+      expect(e.stack.length).toBeGreaterThan(0);
+      for (const w of e.work) {
+        expect(w.name).toBeTruthy();
+        expect(w.summary).toBeTruthy();
+        expect(w.stack.length).toBeGreaterThan(0);
+      }
     }
   });
 
-  it('current role uses the canonical ROLE title', () => {
-    expect(EXPERIENCES[0]?.role).toBe(ROLE);
+  it('current role uses the official title; the positioning uses ROLE', () => {
+    expect(EXPERIENCES[0]?.role).toBe(TITLE);
+    expect(ROLE).toBe('Backend Engineer');
+  });
+
+  it('never repeats a claim the résumé dropped', () => {
+    const text = JSON.stringify({ EXPERIENCES, SKILL_GROUPS, ALL_PROJECTS });
+    for (const banned of ['200k rows', 'Kubernetes', 'K8s', 'Lambda', 'SQS', 'Data Platform Engineer']) {
+      expect(text).not.toContain(banned);
+    }
   });
 });
 
 describe('projects', () => {
-  it('have unique titles and valid GitHub links', () => {
-    const all = [...PROJECTS, ...LAB_REPOS];
-    const titles = all.map((p) => p.title);
+  it('have unique titles, unique slugs and valid GitHub links', () => {
+    const titles = ALL_PROJECTS.map((p) => p.title);
     expect(new Set(titles).size).toBe(titles.length);
-    for (const p of all) {
+    const slugs = ALL_PROJECTS.map(projectSlug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const p of ALL_PROJECTS) {
       expect(p.link.startsWith('https://github.com/')).toBe(true);
       expect(p.tags.length).toBeGreaterThan(0);
+      expect(projectSlug(p)).toMatch(/^[a-z0-9-]+$/);
+      for (const l of p.links ?? []) expect(l.href.startsWith('https://')).toBe(true);
     }
+  });
+
+  it('ALL_PROJECTS is every shelf, in order', () => {
+    expect(ALL_PROJECTS).toEqual([...OPEN_SOURCE, ...PROJECTS, ...LAB_REPOS]);
   });
 });
 

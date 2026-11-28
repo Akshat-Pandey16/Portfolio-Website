@@ -138,7 +138,9 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .term-tab b { color: var(--accent); font-weight: 600; }
 .term-top .grow { flex: 1; }
-.term-clock { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.term-clock { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* a phone-width bar has no room for the clock — it wrapped onto two lines */
+@media (max-width: 480px) { .term-clock { display: none; } .dots { gap: 6px; } .dot { width: 10px; height: 10px; } }
 
 /*
   Status line in the window chrome. It was in the rail, below the fold on
@@ -336,7 +338,9 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 /* clickable inline command */
 .cmd { color: var(--accent-hi); cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; text-decoration-color: var(--border-hi); }
 .cmd:hover { text-decoration-style: solid; text-decoration-color: var(--accent); }
-.cmd.back { display: inline-block; font-size: 12.5px; text-decoration: none; color: var(--dim); }
+/* align-self: inside a centred view (a flex column) the button was stretched
+   to full width with its label centred, floating "← all projects" mid-pane */
+.cmd.back { display: inline-block; align-self: flex-start; font-size: 12.5px; text-decoration: none; color: var(--dim); }
 .cmd.back:hover { color: var(--accent-hi); }
 
 /*
@@ -490,6 +494,56 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .skill-chips { gap: 6px; align-items: flex-start; }
 .skill-chips .chip { border-color: color-mix(in srgb, var(--accent) 20%, var(--border-hi)); color: var(--fg); }
 
+/* ── experience view ───────────────────────────────────────────────────
+   Built for a ten-second scan: the role line, the headline numbers as tiles,
+   then one card per system. */
+.xp-head { margin-bottom: 14px; }
+.xp-role { font-size: 1.12em; }
+.fgc { color: var(--fg); }
+/* the separator trails its item, so a wrapped line never opens with a "·" */
+.xp-meta { margin-top: 3px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.xp-meta > span:not(:last-child)::after { content: ' ·'; }
+.xp-desc { margin-top: 8px; }
+.nw { white-space: nowrap; }
+/* six numbers read as two rows of three — six across squeezed every label
+   onto three lines */
+.xp-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .xp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile {
+  border: 1px solid var(--border-hi); border-radius: var(--r-md); padding: 11px 14px 10px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent); box-shadow: var(--lift);
+  animation: rise .3s cubic-bezier(.3,.8,.3,1) backwards;
+}
+.tile .tv { color: var(--accent-hi); font-weight: 700; font-size: 1.16em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.tile .tl { color: var(--faint); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+.xp-sub { margin-top: 24px; }
+.xp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; }
+.xp-card {
+  display: flex; flex-direction: column; gap: 7px;
+  border: 1px solid var(--border-hi); border-radius: var(--r-lg); padding: 15px 17px;
+  background: color-mix(in srgb, var(--fg) 3%, transparent); box-shadow: var(--lift);
+}
+.xp-name { margin: 0; color: var(--accent); font-size: 1em; font-weight: 700; }
+.xp-detail { font-size: .94em; }
+.xp-card .out + .out { margin-top: 0; }
+.xp-foot { margin-top: auto; padding-top: 4px; display: flex; flex-direction: column; gap: 7px; }
+.xp-nums { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--dim); }
+.xp-nums b { color: var(--amber); font-weight: 700; }
+.xp-stack { display: flex; flex-wrap: wrap; gap: 3px 9px; font-size: .84em; }
+.xp-stack .tg { color: var(--accent); white-space: nowrap; }
+.xp-stack .tg:not(:last-child)::after { content: ' ·'; color: var(--faint); }
+
+/* project shelves + proof badges */
+.eyebrow.shelf { margin-top: 22px; }
+.badge {
+  display: inline-flex; align-items: center; padding: 0 8px; border-radius: 99px; font-size: 11.5px; line-height: 1.7;
+  color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+  background: color-mix(in srgb, var(--amber) 9%, transparent); white-space: nowrap;
+}
+.pd-title { margin: 0; font-size: 1em; font-weight: 400; }
+.skill-side { border-style: dashed; }
+.skill-note { font-size: 12px; margin-top: -6px; }
+
 /* about / experience: let the aside run the full height of the text column */
 .two.two-stretch { align-items: stretch; }
 .two.two-stretch > .panel { display: flex; flex-direction: column; }
@@ -578,7 +632,10 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   `both`) matters: `both` would pin transform:none after the run and kill the
   card's own hover lift.
 */
-.grid > *, .skill-grid > * { animation: rise .3s cubic-bezier(.3,.8,.3,1) backwards; }
+.grid > *, .skill-grid > *, .xp-grid > * { animation: rise .3s cubic-bezier(.3,.8,.3,1) backwards; }
+.xp-grid > *:nth-child(2) { animation-delay: .035s; }
+.xp-grid > *:nth-child(3) { animation-delay: .07s; }
+.xp-grid > *:nth-child(n+4) { animation-delay: .105s; }
 .grid > *:nth-child(2), .skill-grid > *:nth-child(2) { animation-delay: .035s; }
 .grid > *:nth-child(3), .skill-grid > *:nth-child(3) { animation-delay: .07s; }
 .grid > *:nth-child(4), .skill-grid > *:nth-child(4) { animation-delay: .105s; }
@@ -691,8 +748,9 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   .landbtn { padding: 9px 16px; font-size: 13.5px; }
 }
 @media (max-width: 560px) {
-  /* an even two-up field instead of 3/3/1 with `help` orphaned on its own row */
-  .land-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* an even two-up field instead of 3/3/1 with `help` orphaned on its own row —
+     full width, or the grid shrank to its content and left a gutter on the right */
+  .land-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
   .landbtn { justify-content: center; }
   .landbtn.primary { grid-column: 1 / -1; }
   .land-fetch .face { font-size: 4px; }

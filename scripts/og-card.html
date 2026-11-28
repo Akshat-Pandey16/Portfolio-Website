@@ -6,9 +6,11 @@
     chrome --headless --window-size=1200,630 \
            --screenshot=public/og.png http://localhost:8765/scripts/og-card.html
 
-  Then quantise it (it is flat colour — this roughly thirds the file):
+  Then quantise it (it is flat colour — ~290 KB → ~50 KB). Use FASTOCTREE: the
+  default median-cut palette drops the tiny window dots' red and yellow, which
+  came out olive-brown:
     python3 -c "from PIL import Image; Image.open('public/og.png').convert('RGB')\
-      .quantize(colors=256).save('public/og.png', optimize=True)"
+      .quantize(colors=256, method=Image.Quantize.FASTOCTREE).save('public/og.png', optimize=True)"
 
   Keep the text in sync with ROLE / SITE_URL in src/lib/data.ts.
 -->
@@ -101,9 +103,9 @@
 =</span><span class="fb">####%%%%%%%%%@%@%@@@@@@@@@@@%@@%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%#%@@@@%%*+</span><span class="fd">=</span><span class="fb">+</span><span class="fd">=</span><span class="fb">++</span><span class="fd">===</span></pre>
     <div class="info">
       <h1>Akshat Pandey</h1>
-      <div class="role">Data Platform Engineer @ <span class="cy">Intozi Tech</span></div>
+      <div class="role">Backend Engineer (SDE II) @ <span class="cy">Intozi Tech</span></div>
       <div class="cmd">akshat@intozi<span class="c">:</span><span class="p">~</span><span class="c">$</span> whoami</div>
-      <div class="stack">Python <span class="d">·</span> FastAPI <span class="d">·</span> Django <span class="d">·</span> Celery <span class="d">·</span> Postgres<br><span class="d">streaming ingest · async pipelines · MLOps</span></div>
+      <div class="stack">Python <span class="d">·</span> Django <span class="d">·</span> FastAPI <span class="d">·</span> PostgreSQL <span class="d">·</span> Celery<br><span class="d">real-time data · video systems · 700+ cameras</span></div>
       <div class="status">● open to work — remote or relocation</div>
       <div class="foot">Gurugram, IN <span>·</span> <b>akshat16pandey.netlify.app</b></div>
     </div>

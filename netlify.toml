@@ -6,9 +6,10 @@
   publish = "dist"
 
 [build.environment]
-  # Netlify ships Bun; pin a recent one so installs use the bun.lock
-  BUN_VERSION = "1.3.14"
-  NODE_VERSION = "22"
+  # Netlify ships Bun; pin the same one as `packageManager` in package.json
+  BUN_VERSION = "1.4.5"
+  # current Node LTS (26 "Lithium") — Vite 8 needs >= 20.19
+  NODE_VERSION = "26"
 
 # SPA fallback (harmless even with no client router); real static files
 # (og.png, the résumé PDF, /assets, /fonts) are served before this applies.

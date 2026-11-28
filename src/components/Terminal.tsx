@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import {
+  ALL_PROJECTS,
   AVAILABILITY,
   AWARD,
   CONTACT_LINKS,
@@ -16,12 +17,19 @@ import {
   EXPERIENCES,
   GITHUB_URL,
   LAB_REPOS,
+  LOCATION,
+  OPEN_SOURCE,
   PAST_ROLES,
   PROJECTS,
   RESUME_DOWNLOAD_NAME,
   RESUME_FILE,
+  RESUME_UPDATED,
   ROLE,
+  ROLE_FOCUS,
+  SKILL_GROUPS,
   TAGLINE,
+  TITLE,
+  projectSlug,
   type Project,
 } from '../lib/data';
 import { FaGithub, FaLinkedin, FaRegFileLines } from 'react-icons/fa6';
@@ -71,34 +79,43 @@ type View =
   | { k: 'ssh'; host: string }
   | { k: 'console' };
 
-/* career, rendered as a git history */
+/*
+  Career, rendered as a git history: [hash, when, message]. Every line is a
+  résumé fact. The Intozi work is ongoing rather than one dated event, so those
+  commits carry the span they belong to instead of an invented date.
+*/
 const COMMITS: [string, string, string][] = [
-  ['a1f0cc2', 'now', 'feat(mlops): dataset → label → verify → retrain, all in-tool'],
-  ['b7e2c19', '2026', 'ship: onveef — zeep-free ONVIF ingest client for IP cameras'],
-  ['4c8be5d', '2025', 'perf(db): partition the hot table — 200GB → 80GB, 90-day hot window'],
-  ['7d3e11b', '2025', 'perf(pipeline): move video + inference off the request path'],
-  ['3b9a04e', '2025', 'ship: Hoctor — wifi indoor localization (random forest)'],
-  ['c04f7aa', '2024', 'feat(ingest): live RTSP/WebRTC via MediaMTX into the VMS'],
-  ['e21b8d9', '2024', 'ship: ShieldBuntu — CIS hardening, streamed over SSE'],
-  ['9ba33c1', '2024', 'join: Intozi Tech — backend & data platform'],
-  ['f5c0d70', '2023', "win: KAVACH'23 — Govt. of India national hackathon"],
-  ['0012abf', '2020', 'init: first commit.'],
+  ['7c41e09', 'Nov 2026', 'fix(mediamtx): WHEP 403 with no Origin header — merged upstream (#6497)'],
+  ['b7e2c19', 'Jul 2026', 'ship: onveef — zeep-free ONVIF client, published on PyPI'],
+  ['4c8be5d', 'Intozi · 2024→now', 'perf(db): ID-range partitions + partial indexes — 200 → 80 GB, 10–20 s → 20–30 ms'],
+  ['2d0b6f3', 'Intozi · 2024→now', 'feat(tolling): MLFF/ITMS gantry ingest — 5 sites, LiDAR + plate reads, dedup'],
+  ['8a7e310', 'Intozi · 2024→now', 'feat(video): shared frame grabber — decode once, POSIX shm + seqlocks'],
+  ['c04f7aa', 'Intozi · 2024→now', 'feat(vms): WebRTC video management system — 250+ cameras, 300+ TB'],
+  ['5e1d2c4', 'Intozi · 2024→now', 'feat(ml): ML platform — upload → auto-label → review → train → deploy'],
+  ['1f9b0e2', 'Intozi · 2024→now', 'feat(ikshana): Django backend — 700+ cameras, 10+ AI apps'],
+  ['9ba33c1', 'Jun 2024', 'join: Intozi Tech — SDE II, backend'],
+  ['6d2e8f0', 'May 2024', 'grad: B.Tech CS, Bhilai Institute of Technology — CPI 9.68'],
+  ['f5c0d70', '2023', "win: KAVACH'23 — national cybersecurity hackathon, MeshHawk (team of 6)"],
+  ['e3a1b77', '2023', 'intern: SAIL — Flutter developer'],
+  ['2b9c4d1', '2022', 'intern: DRDO — R&D, geospatial terrain analysis'],
+  ['0012abf', '2020', 'init: B.Tech CS begins'],
 ];
 
-/* project "servers" you can ssh into — a delighter for developers */
+/* project "servers" you can ssh into — a delighter for developers. The lines
+   are simulated, but each names something the repo really does. */
 const SSH_LOGS: Record<string, string[]> = {
-  papyrus: ['POST /api/v1/compress 200 · 3 files', 'celery: ocr.task[a3f] done in 2.41s', 'purge: 6 files wiped (zero-retention TTL)', 'GET /healthz 200'],
+  papyrus: ['POST /api/v1/jobs/compress · job queued', 'celery: ocr job done in 2.41s', 'purge: 6 expired files removed (TTL)', 'GET /api/v1/healthz 200'],
   headtogether: ['ws: room#kailash presence=12', 'msg relayed · room#cp · 3ms', 'waitlist: promoted user 88', 'ws: typing… room#kailash'],
-  shieldbuntu: ['ansible: role[19-firewall] ok', 'SSE: harden.ufw changed', 'snapshot: pre-apply saved', 'pam: auth ok (local)'],
-  hoctor: ['scan: 14 APs · rssi vector built', 'rf.predict: room=lab-2 conf=0.91', 'model: per-venue forest loaded'],
-  meshhawk: ['pcap: 1.4k frames parsed', 'graph: 6 clusters · mesh-score 0.78', 'networkx: centrality computed'],
-  fosslove: ['GET /api/v1/apps 200 · 142 apps', 'script: built for pop-os (apt+flatpak)', 'redis: catalog cache warm', 'auth: refresh token rotated'],
+  shieldbuntu: ['ansible-runner: role[firewall] ok', 'SSE: event #42 → ui (replayable)', 'check: dry run · 0 changes', 'pam: auth ok (local)'],
+  hoctor: ['scan: 14 APs · rssi vector built', 'knn.predict: room=lab-2 p=0.91', 'model: per-venue kNN loaded'],
+  meshhawk: ['pcap: 1.4k frames parsed', 'graph: 6 clusters · 2 flagged mesh', 'arq: analyze_capture done'],
+  fosslove: ['GET /api/v1/apps 200 · 153 apps', 'script: built (apt + flatpak)', 'redis: catalog cache warm', 'auth: argon2id verify ok'],
 };
 
 const CMDS = [
   'help', 'home', 'about', 'experience', 'projects', 'skills', 'resume', 'contact',
   'neofetch', 'clear', 'ls', 'cd', 'cat', 'pwd', 'whoami', 'uname', 'date',
-  'echo', 'history', 'git', 'htop', 'ssh', 'sudo', 'project', 'theme',
+  'echo', 'history', 'git', 'htop', 'ssh', 'sudo', 'project', 'open', 'theme',
 ];
 
 const VIEW_TITLE: Partial<Record<View['k'], string>> = {
@@ -107,8 +124,10 @@ const VIEW_TITLE: Partial<Record<View['k'], string>> = {
   gitlog: 'Career log', console: 'Shell', ssh: 'ssh',
 };
 
-/* commands that map to a shareable #hash (deep links: site.com/#projects) */
-const SECTION = new Set(['home', 'about', 'experience', 'projects', 'skills', 'resume', 'contact']);
+/* views with an address of their own (deep links: site.com/#projects) */
+const ROUTES = new Set(['about', 'experience', 'projects', 'skills', 'resume', 'contact', 'help']);
+/* the typed aliases, so #work or #cv in a shared link still lands */
+const ROUTE_ALIAS: Record<string, string> = { work: 'experience', cv: 'resume', stack: 'skills', gitlog: 'git-log' };
 
 const NAV: { cmd: string; label: string; primary?: boolean }[] = [
   { cmd: 'about', label: 'About' },
@@ -117,17 +136,6 @@ const NAV: { cmd: string; label: string; primary?: boolean }[] = [
   { cmd: 'skills', label: 'Skills' },
   { cmd: 'resume', label: 'Résumé', primary: true },
   { cmd: 'contact', label: 'Contact' },
-];
-
-const SKILL_GROUPS: { h: string; items: string[] }[] = [
-  { h: 'languages', items: ['Python', 'SQL', 'Bash', 'TypeScript'] },
-  { h: 'ingest & streaming', items: ['MediaMTX (RTSP/WebRTC)', 'ONVIF', 'WebSockets', 'SSE'] },
-  { h: 'pipelines & async', items: ['Celery', 'RabbitMQ', 'Redis', 'ARQ', 'SQS'] },
-  { h: 'stores', items: ['PostgreSQL', 'partitioning & archival', 'Redis', 'S3'] },
-  { h: 'cloud', items: ['AWS', 'Lambda', 'SQS', 'S3'] },
-  { h: 'frameworks', items: ['FastAPI', 'Django', 'React'] },
-  { h: 'ml & data', items: ['scikit-learn', 'scapy', 'NetworkX'] },
-  { h: 'infra', items: ['Docker', 'Kubernetes', 'Nginx', 'Linux', 'Git'] },
 ];
 
 /*
@@ -147,31 +155,81 @@ const FILL: Partial<Record<View['k'], string>> = {
 };
 
 /*
-  Resolve a shareable deep link (site.com/#projects, #project onveef) into the
-  opening view. This runs as the state initialiser rather than in an effect: it
-  reads the URL synchronously, so a deep link paints its own section on the
-  first frame instead of flashing the landing and swapping.
+  The address bar and the view are kept in step both ways:
+    view → URL   every navigation pushes its own #hash, so the browser's Back
+                 button walks back through the site instead of leaving it, and
+                 any view — a single project included — can be copied and shared
+    URL → view   on load (the state initialiser below, so a deep link paints its
+                 own section on the first frame) and on Back/Forward (popstate)
+  The shell and ssh views are transient and have no address of their own.
 */
-function initialView(): View {
-  if (typeof location === 'undefined') return { k: 'home' };
-  const h = decodeURIComponent(location.hash.replace(/^#/, '')).trim().toLowerCase();
+function viewHash(v: View): string | null {
+  switch (v.k) {
+    case 'home': return '';
+    case 'project': return `#projects/${v.slug}`;
+    case 'gitlog': return '#git-log';
+    case 'console': case 'ssh': return null;
+    default: return `#${v.k}`;
+  }
+}
+
+function parseHash(raw: string): View {
+  let h = raw.replace(/^#/, '');
+  try { h = decodeURIComponent(h); } catch { /* malformed escape — use it raw */ }
+  h = h.trim().toLowerCase();
   if (!h) return { k: 'home' };
-  const [first, ...rest] = h.split(/\s+/);
-  if (first === 'project' && rest.length) return { k: 'project', slug: rest.join(' ') };
-  if (SECTION.has(first)) return { k: first } as View;
+  // #projects/onveef (current) and #project onveef (links shared before)
+  const m = /^projects?[/\s]+(.+)$/.exec(h);
+  if (m) {
+    const p = findProject(m[1]);
+    return p ? { k: 'project', slug: slug(p) } : { k: 'projects' };
+  }
+  const k = ROUTE_ALIAS[h] ?? h;
+  if (k === 'git-log') return { k: 'gitlog' };
+  if (ROUTES.has(k)) return { k } as View;
   return { k: 'home' };
 }
 
-function slug(p: Project): string {
-  return (p.link.split('/').pop() ?? p.title).toLowerCase();
+function initialView(): View {
+  return typeof location === 'undefined' ? { k: 'home' } : parseHash(location.hash);
+}
+
+/*
+  The boot splash is a first-impression piece, not a toll: a deep link (someone
+  sent straight to #resume) and a second visit in the same tab skip it.
+*/
+function shouldBoot(): boolean {
+  if (RM || typeof location === 'undefined') return false;
+  if (location.hash.replace(/^#/, '')) return false;
+  try { if (sessionStorage.getItem('booted')) return false; } catch { /* no storage — boot */ }
+  return true;
+}
+
+const slug = projectSlug;
+/* a project by slug, title, or the start of its title ("shield" → ShieldBuntu) */
+function findProject(q: string): Project | undefined {
+  const key = q.trim().toLowerCase();
+  if (!key) return undefined;
+  return ALL_PROJECTS.find((x) => slug(x) === key)
+    ?? ALL_PROJECTS.find((x) => x.title.toLowerCase() === key || x.title.toLowerCase().startsWith(key));
 }
 function firstSentence(s: string): string {
   const i = s.indexOf('. ');
   return i >= 0 ? s.slice(0, i + 1) : s;
 }
 function statusTag(s: string): ReactNode {
-  const cls = s === 'live' ? 'st-live' : s === 'active' ? 'st-active' : 'st-shipped';
+  const cls = s === 'live' || s === 'merged' ? 'st-live' : s === 'active' ? 'st-active' : 'st-shipped';
   return <span className={cls}>{s === 'shipped' ? '○' : '●'} {s}</span>;
+}
+/* "10–20 s → 20–30 ms" may wrap at the arrow, but never inside either side */
+function arrowNum(v: string): ReactNode {
+  const parts = v.split(' → ');
+  if (parts.length === 1) return v;
+  return parts.map((p, i) => <span key={i}>{i ? ' → ' : ''}<span className="nw">{p}</span></span>);
+}
+/* a link that leaves the site — always a new tab, never a referrer leak */
+function ext(href: string, label: ReactNode, className?: string): ReactNode {
+  return <a className={className} href={href} target="_blank" rel="noopener noreferrer">{label}</a>;
 }
 function colorBlocks(): ReactNode {
   const r1 = ['#0b110e', '#ef7a6d', '#2bd68a', '#e3b341', '#63b6ea', '#b48ce8', '#48c8bd', '#d3ddd4'];
@@ -193,7 +251,7 @@ export function Terminal() {
   const [focused, setFocused] = useState(false);
   const [overlay, setOverlay] = useState<'htop' | null>(null);
   const [cwd, setCwd] = useState<string[]>([]);
-  const [booting, setBooting] = useState(!RM);
+  const [booting, setBooting] = useState(shouldBoot);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [completions, setCompletions] = useState<string[]>([]);
 
@@ -208,11 +266,16 @@ export function Terminal() {
 
   const nid = () => idRef.current++;
 
-  /* only auto-focus the command line on desktop — on phones it would pop the
-     on-screen keyboard and shove the layout around */
-  const isDesktop = () => typeof window !== 'undefined' && window.innerWidth > 880;
+  /* only auto-focus the command line where there is a real keyboard. This
+     keys off the input device, not the width: a tablet in landscape is wider
+     than the phone breakpoint and would still pop its on-screen keyboard. */
+  const isDesktop = () =>
+    typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const focus = useCallback(() => inputRef.current?.focus(), []);
   const focusDesktop = useCallback(() => { if (isDesktop()) inputRef.current?.focus(); }, []);
+  /* stable, so the overlay's key listener and timer aren't torn down and
+     rebuilt on every unrelated re-render (the ssh log tail re-renders 1×/1.6 s) */
+  const closeHtop = useCallback(() => { setOverlay(null); focus(); }, [focus]);
 
   /* push a line into the console-delighter buffer and switch the pane to it */
   const pushConsole = useCallback((node: ReactNode) => {
@@ -302,8 +365,6 @@ export function Terminal() {
         if (isConsoley) setConsoleLines((l) => [...l, <div key={nid()}>{echo(cmd)}</div>]);
       }
       exec(cmd);
-      const base = cmd.split(' ')[0].toLowerCase();
-      if (SECTION.has(base)) { try { history.replaceState(null, '', base === 'home' ? location.pathname : `#${base}`); } catch { /* ignore */ } }
     };
 
     /*
@@ -327,10 +388,10 @@ export function Terminal() {
   );
 
   function openProject(q: string) {
-    const key = q.replace(/\.md$/, '').toLowerCase();
-    const p = [...PROJECTS, ...LAB_REPOS].find(
-      (x) => slug(x) === key || x.title.toLowerCase() === key || x.title.toLowerCase().startsWith(key),
-    );
+    const key = q.trim().replace(/^(~\/|\.\/)/, '').replace(/^(projects|lab|oss)\//, '').replace(/\.md$/, '');
+    // a bare `project` lists them, rather than opening whichever one sorts first
+    if (!key) { setView({ k: 'projects' }); return; }
+    const p = findProject(key);
     if (!p) { pushConsole(<div className="out"><span className="rd">project '{q}' not found.</span> see {L('projects')}</div>); return; }
     setView({ k: 'project', slug: slug(p) });
   }
@@ -351,24 +412,23 @@ export function Terminal() {
         {/* the visible identity is a neofetch readout, which is the wrong shape
             for a document heading — so the page's one h1 is a real sentence,
             read by screen readers and search engines, seen by nobody */}
-        <h1 className="vh">Akshat Pandey — {ROLE} at Intozi Tech</h1>
+        <h1 className="vh">Akshat Pandey — {ROLE}, {ROLE_FOCUS}. {TITLE} at Intozi Tech.</h1>
         <div className="land-fetch" style={{ viewTransitionName: 'ident' }}>
           <AsciiFace art={FACE} dark={theme === 'dark'} />
           <div className="land-info">
             <div className="hd">akshat@intozi</div>
             <div className="rl">{'─'.repeat(30)}</div>
             {frow('Name', 'Akshat Pandey')}
-            {frow('Role', <>{ROLE} @ <span className="cy">Intozi Tech</span></>)}
-            {frow('Uptime', '2 yrs @ Intozi · coding since 2020')}
-            {frow('Focus', 'ingest · async pipelines · MLOps')}
-            {frow('Scale', <>200k rows/hr · <span className="am">200 → 80 GB</span> · air-gapped</>)}
-            {frow('Stack', 'Python · FastAPI · Django · Postgres')}
-            {frow('Async', 'Celery · RabbitMQ · Redis · ARQ · SQS')}
-            {frow('Stream', 'MediaMTX · WebRTC · ONVIF')}
-            {frow('Cloud', 'AWS — Lambda · SQS · S3 · Docker · K8s')}
-            {frow('Shipped', <>{PROJECTS.length + LAB_REPOS.length} repos — {L('projects', 'open source ↗')}</>)}
-            {frow('Base', 'Gurugram, IN · remote-friendly')}
-            {frow('Status', <span className="g">● open to work — {AVAILABILITY}</span>)}
+            {frow('Role', <>{ROLE} (SDE II) @ <span className="cy">Intozi Tech</span></>)}
+            {frow('Focus', 'real-time data · video systems')}
+            {frow('Uptime', '2+ yrs @ Intozi · leading 2 engineers')}
+            {frow('Scale', <>700+ cameras · 300+ TB video · <span className="am nw">200 → 80 GB</span> DB</>)}
+            {frow('Stack', 'Python · Django · FastAPI · PostgreSQL')}
+            {frow('Async', 'RabbitMQ · Celery · Redis · ARQ')}
+            {frow('Video', 'MediaMTX · WebRTC · RTSP · ONVIF')}
+            {frow('OSS', <>{L('project onveef', 'onveef')} on PyPI · {L('project mediamtx', 'MediaMTX')} fix merged</>)}
+            {frow('Base', 'Gurugram, IN · IST (UTC+5:30)')}
+            {frow('Status', <span className="g">● open to work — {AVAILABILITY.toLowerCase()}</span>)}
             <div className="blocks">{colorBlocks()}</div>
           </div>
         </div>
@@ -406,18 +466,19 @@ export function Terminal() {
         <h2 className="eyebrow">// about</h2>
         <div className="two two-stretch">
           <div className="measure">
-            <p className="out lead">I'm <span className="g bold">Akshat</span>. I build the data &amp; streaming platform behind a video-AI product at Intozi Tech.</p>
-            <p className="out">Day to day that's the ingest paths, the Celery/RabbitMQ pipelines that keep live camera feeds and model inference off the request path, the Postgres/Redis data layers under them, and an internal MLOps loop that takes raw datasets all the way to a re-trained model. I'm mostly self-taught, with a CS degree from Bhilai Institute of Technology.</p>
-            <p className="out">The work I'm proudest of is the least glamorous: a client's database was taking ~200k rows an hour and heading past 200&nbsp;GB, so I partitioned the hot table, kept 90 days online and archived the rest to its own server — <span className="am">200&nbsp;GB down to 80</span>, in an air-gapped environment where there's no managed service to fall back on.</p>
-            <p className="out">The frontend I pick up when it needs doing — this terminal is one of those times. When a project needs a tool I haven't used — Ansible, scapy, scikit-learn, ONVIF — I learn it on the way and ship.</p>
+            <p className="out lead">I'm <span className="g bold">Akshat</span>, a backend engineer (SDE II) at Intozi Tech. I build production Python systems for real-time video and data, and I lead 2 engineers.</p>
+            <p className="out">Most of that is video and the data around it: the Django backend of a video-analytics platform running 700+ cameras, a video management system with WebRTC streaming and 300+&nbsp;TB of recordings, an end-to-end ML platform, and the data ingestion behind highway tolling at 5 sites.</p>
+            <p className="out">The work I'm proudest of is the least glamorous. An air-gapped client database had grown to 200&nbsp;GB at ~2.5M events a day. I moved the events table to ID-range partitions, archived and dropped the old ones, and rebuilt the indexes as partial ones — <span className="am">200&nbsp;GB down to 80</span>, and queries from 10–20&nbsp;s to 20–30&nbsp;ms, with no managed service to fall back on.</p>
+            <p className="out">Outside work I build in the open: {L('project onveef', 'onveef')}, a zeep-free Python ONVIF client on PyPI, and a {L('project mediamtx', 'merged fix')} in MediaMTX, the open-source WebRTC/RTSP media server.</p>
           </div>
           <aside className="panel">
             <div className="kv">
-              <span className="k">role</span><span>{ROLE}</span>
-              <span className="k">company</span><span>Intozi Tech · 2 yrs</span>
-              <span className="k">base</span><span>Gurugram, IN</span>
+              <span className="k">role</span><span>{ROLE} · SDE II</span>
+              <span className="k">company</span><span>Intozi Tech · since Jun 2024</span>
+              <span className="k">team</span><span>backend · leading 2</span>
+              <span className="k">base</span><span>{LOCATION}</span>
               <span className="k">degree</span><span>{EDUCATION.degree.replace('B.Tech, ', 'B.Tech ')} · {EDUCATION.note}</span>
-              <span className="k">award</span><span className="am">{AWARD.title} — national hackathon, winner</span>
+              <span className="k">award</span><span className="am">{AWARD.title} — national winner</span>
               <span className="k">status</span><span className="g">● open to work</span>
             </div>
             {/* moved out of the prose column so both columns reach the same depth */}
@@ -434,40 +495,56 @@ export function Terminal() {
       </>
     );
   }
+  /*
+    Laid out for a ten-second scan: who and where on one line, the headline
+    numbers as tiles, then one card per system — the résumé's bullets, grouped
+    the way an interviewer will ask about them.
+  */
   function experienceNode(): ReactNode {
     const e = EXPERIENCES[0];
     return (
       <>
         <h2 className="eyebrow">// experience</h2>
-        <div className="two two-stretch">
-          <div>
-            <div className="lr"><span className="g bold">{e.organization}</span> <span className="dim">{e.role}</span> {statusTag(e.status)}</div>
-            <p className="out dim measure" style={{ marginTop: 6 }}>{e.description}</p>
-            <div className="lr" style={{ marginTop: 12, gap: 26 }}>
-              {e.metrics.map((m) => (
-                <div key={m.label}>
-                  <div className="g bold" style={{ fontSize: '1.15em' }}>{m.value}</div>
-                  <div className="faint" style={{ fontSize: 12 }}>{m.label}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop: 12 }}>
-              {e.highlights.map((h, i) => (
-                <p className="out measure" key={i} style={{ marginTop: 8 }}><span className="g">→ </span>{h}</p>
-              ))}
-            </div>
+        <div className="xp-head">
+          <div className="lr">
+            <span className="g bold xp-role">{e.role}</span>
+            <span className="dim">@ <span className="fgc bold">{e.organization}</span></span>
+            {statusTag(e.status)}
           </div>
-          <aside className="panel">
-            <div className="kv">
-              <span className="k">period</span><span>{e.period}</span>
-              <span className="k">location</span><span>{e.location}</span>
-              <span className="k">role</span><span>{e.role}</span>
-            </div>
-            <div className="eyebrow" style={{ marginTop: 16 }}>stack</div>
-            <div className="lr">{e.stack.map((s) => <span className="chip" key={s}>{s}</span>)}</div>
-          </aside>
+          <div className="faint xp-meta">
+            <span>{e.period}</span><span>{e.location}</span><span>{e.team}</span>
+          </div>
+          <p className="out dim measure xp-desc">{e.description}</p>
         </div>
-        <p className="out faint" style={{ marginTop: 12 }}>the full timeline → {L('git log', 'git log')}</p>
+        <div className="xp-metrics" role="list" aria-label="headline numbers">
+          {e.metrics.map((m) => (
+            <div className="tile" role="listitem" key={m.label}>
+              <div className="tv">{arrowNum(m.value)}</div>
+              <div className="tl">{m.label}</div>
+            </div>
+          ))}
+        </div>
+        <h3 className="eyebrow xp-sub">// what I built there</h3>
+        <div className="xp-grid">
+          {e.work.map((w) => (
+            <article className="xp-card" key={w.name}>
+              <h4 className="xp-name">{w.name}</h4>
+              <p className="out">{w.summary}</p>
+              {w.details?.map((d) => <p className="out dim xp-detail" key={d}>{d}</p>)}
+              {/* numbers + stack sit on the card's floor, so a short card in a
+                  row with a long one lines them up instead of leaving a hole */}
+              <div className="xp-foot">
+                {w.metrics.length > 0 && (
+                  <div className="xp-nums">
+                    {w.metrics.map((m) => <span key={m.label}><b>{arrowNum(m.value)}</b> {m.label}</span>)}
+                  </div>
+                )}
+                <div className="xp-stack">{w.stack.map((s) => <span className="tg" key={s}>{s}</span>)}</div>
+              </div>
+            </article>
+          ))}
+        </div>
+        <p className="out faint" style={{ marginTop: 14 }}>the same story as a timeline → {L('git log', 'git log')}</p>
         <h3 className="eyebrow" style={{ marginTop: 18 }}>// earlier</h3>
         {PAST_ROLES.map((p) => (
           <div className="lr" key={p.org} style={{ marginTop: 5 }}>
@@ -487,52 +564,74 @@ export function Terminal() {
         key={p.title}
         role="button"
         tabIndex={0}
+        aria-label={`${p.title} — details`}
         onClick={() => run('project ' + slug(p))}
         onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); run('project ' + slug(p)); } }}
       >
-        <div className="lr"><span className="t">{p.title}</span> {p.status ? statusTag(p.status) : null}</div>
+        <div className="lr">
+          <span className="t">{p.title}</span> {statusTag(p.status)}
+          {p.badge ? <span className="badge">{p.badge}</span> : null}
+        </div>
         <div className="d">{firstSentence(p.blurb)}</div>
         <div className="m">
           <span className="faint">{p.year}</span>
+          {p.team ? <span className="faint">{p.team}</span> : null}
           {p.tags.map((t) => <span className="tg" key={t}>{t}</span>)}
         </div>
       </div>
     );
   }
+  /* code other people install and run comes first — it is the strongest
+     signal on the page, so it does not share a shelf with weekend projects */
   function projectsNode(): ReactNode {
     return (
       <>
-        <h2 className="eyebrow">// projects · open source</h2>
-        <p className="out dim">Click a card to read more. Everything here is on <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub ↗</a>.</p>
+        <h2 className="eyebrow">// open source</h2>
+        <p className="out dim">Code other people install and run. Click a card for the details.</p>
+        <div className="grid">{OPEN_SOURCE.map(projectCard)}</div>
+        <h3 className="eyebrow shelf">// side projects</h3>
+        <p className="out dim">Built outside work — all on {ext(GITHUB_URL, 'GitHub ↗')}.</p>
         <div className="grid">{PROJECTS.map(projectCard)}</div>
-        <h3 className="eyebrow" style={{ marginTop: 18 }}>// lab · foundations</h3>
-        <div className="grid">{LAB_REPOS.map(projectCard)}</div>
+        {LAB_REPOS.length > 0 && (
+          <>
+            <h3 className="eyebrow shelf">// lab · foundations</h3>
+            <div className="grid">{LAB_REPOS.map(projectCard)}</div>
+          </>
+        )}
       </>
     );
   }
   function projectDetailNode(sl: string): ReactNode {
-    const p = [...PROJECTS, ...LAB_REPOS].find((x) => slug(x) === sl);
+    const p = ALL_PROJECTS.find((x) => slug(x) === sl);
     if (!p) return <div className="out"><span className="rd">project not found.</span> see {L('projects')}</div>;
-    const isMain = PROJECTS.includes(p);
+    const shelf = OPEN_SOURCE.includes(p) ? 'open source' : PROJECTS.includes(p) ? 'side projects' : 'lab · foundations';
+    const isPR = p.link.includes('/pull/');
     return (
       <>
         <button type="button" className="cmd back" onClick={() => run('projects')}>← all projects</button>
         <div className="two two-stretch" style={{ marginTop: 10 }}>
           <div>
-            <div className="lr"><span className="g bold"># {p.title}</span> <span className="faint">{p.year}</span> {statusTag(p.status)}</div>
+            <h2 className="lr pd-title">
+              <span className="g bold"># {p.title}</span> <span className="faint">{p.year}</span> {statusTag(p.status)}
+              {p.badge ? <span className="badge">{p.badge}</span> : null}
+            </h2>
             <p className="out measure" style={{ marginTop: 8 }}>{p.blurb}</p>
-            {isMain && SSH_LOGS[slug(p)] ? <p className="out faint" style={{ marginTop: 12 }}>developers: it's live — try {L('ssh ' + slug(p), 'ssh ' + slug(p))}</p> : null}
+            {SSH_LOGS[slug(p)] ? <p className="out faint" style={{ marginTop: 12 }}>for the curious: {L('ssh ' + slug(p), 'ssh ' + slug(p))} tails a simulated log.</p> : null}
           </div>
           <aside className="panel">
             <div className="kv">
               <span className="k">year</span><span>{p.year}</span>
               <span className="k">status</span><span>{statusTag(p.status)}</span>
-              <span className="k">shelf</span><span>{isMain ? 'projects' : 'lab · foundations'}</span>
+              {p.team ? <><span className="k">team</span><span>{p.team}</span></> : null}
+              <span className="k">shelf</span><span>{shelf}</span>
             </div>
             <div className="eyebrow" style={{ marginTop: 14 }}>stack</div>
             <div className="lr">{p.tags.map((t) => <span className="chip" key={t}>{t}</span>)}</div>
             <div className="btnrow">
-              <a className="btn primary" href={p.link} target="_blank" rel="noopener noreferrer">Open repo ↗</a>
+              {ext(p.link, isPR ? 'View the pull request ↗' : 'Open repo ↗', 'btn primary')}
+              {p.links?.map((l) => (
+                <a className="btn" key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>
+              ))}
             </div>
           </aside>
         </div>
@@ -545,15 +644,16 @@ export function Terminal() {
         <h2 className="eyebrow">// skills · what I reach for</h2>
         <div className="skill-grid">
           {SKILL_GROUPS.map((g) => (
-            <div className="panel" key={g.h}>
+            <div className={'panel' + (g.note ? ' skill-side' : '')} key={g.h}>
               <div className="g bold">{g.h}</div>
+              {g.note ? <div className="faint skill-note">{g.note}</div> : null}
               <div className="lr skill-chips">
                 {g.items.map((i) => <span className="chip" key={i}>{i}</span>)}
               </div>
             </div>
           ))}
         </div>
-        <p className="out faint" style={{ marginTop: 12 }}>Grouped by how often I reach for them, not by a made-up percentage. Want to see what's actually running? try {L('htop')}.</p>
+        <p className="out faint" style={{ marginTop: 12 }}>Grouped the way my résumé groups them, not by a made-up percentage. Want to see what a video backend runs? try {L('htop')}.</p>
       </>
     );
   }
@@ -595,12 +695,12 @@ export function Terminal() {
             <div className="g bold">● open to work</div>
             <p className="out dim" style={{ marginTop: 4, fontSize: 13 }}>{AVAILABILITY}.</p>
             <div className="kv">
-              <span className="k">looking for</span><span>{ROLE} · backend</span>
+              <span className="k">looking for</span><span>{ROLE} · real-time data &amp; video</span>
               <span className="k">setup</span><span>{AVAILABILITY}</span>
-              <span className="k">based</span><span>Gurugram, IN</span>
+              <span className="k">based</span><span>{LOCATION}</span>
               <span className="k">timezone</span><span>IST · UTC+05:30</span>
-              <span className="k">stack</span><span>Python · Django · FastAPI · Postgres · Celery</span>
-              <span className="k">domain</span><span>video AI · streaming · MLOps</span>
+              <span className="k">stack</span><span>Python · Django · FastAPI · PostgreSQL · Celery</span>
+              <span className="k">domain</span><span>video analytics · streaming · ML platform · tolling</span>
             </div>
             <div className="btnrow">
               <button type="button" className="btn primary" onClick={() => run('resume')}>Résumé</button>
@@ -617,7 +717,7 @@ export function Terminal() {
         <h2 className="eyebrow">// résumé</h2>
         <div className="res-bar">
           <span className="g bold">Akshat-Pandey-Resume.pdf</span>
-          <span className="chip">PDF · one page</span>
+          <span className="chip">PDF · one page · updated {RESUME_UPDATED}</span>
           <span className="sp" />
           <a className="btn" href={RESUME_FILE} target="_blank" rel="noopener noreferrer">Open in a new tab ↗</a>
           <a className="btn primary" href={RESUME_FILE} download={RESUME_DOWNLOAD_NAME}>Download ↓</a>
@@ -633,7 +733,7 @@ export function Terminal() {
           </object>
         </div>
         <div className="panel res-card">
-          <div className="lr"><span className="g bold">Akshat-Pandey-Resume.pdf</span> <span className="chip">PDF · one page</span></div>
+          <div className="lr"><span className="g bold">Akshat-Pandey-Resume.pdf</span> <span className="chip">PDF · one page · updated {RESUME_UPDATED}</span></div>
           <p className="out dim" style={{ marginTop: 6 }}>Open it in a new tab to read, or download a copy.</p>
           <div className="btnrow" style={{ marginTop: 12 }}>
             <a className="btn primary" href={RESUME_FILE} target="_blank" rel="noopener noreferrer">View in browser ↗</a>
@@ -651,7 +751,7 @@ export function Terminal() {
           {COMMITS.map((c, i) => (
             <span key={c[0]}>
               <span className="am">* </span><span className="am">{c[0]}</span>{i === 0 ? <span className="am"> (HEAD → main)</span> : null} {c[2]}{'\n'}
-              <span className="faint">{'|             ' + c[1] + ' · Akshat Pandey'}</span>{'\n'}
+              <span className="faint">{'|         ' + c[1] + ' · Akshat Pandey'}</span>{'\n'}
               {i < COMMITS.length - 1 ? <><span className="am">|</span>{'\n'}</> : null}
             </span>
           ))}
@@ -677,8 +777,9 @@ export function Terminal() {
           ))}
         </div>
         <p className="out faint" style={{ marginTop: 12 }}>
+          {/* each link runs exactly what it shows — `sudo hire-me` used to run a bare `sudo` */}
           for the curious (developer commands): {curious.map((c, i) => (
-            <span key={c}>{i ? ' · ' : ''}{L(c.split(' ')[0] === 'ssh' || c.split(' ')[0] === 'git' ? c : c.split(' ')[0], c)}</span>
+            <span key={c}>{i ? ' · ' : ''}{L(c)}</span>
           ))}
         </p>
         <p className="out faint">↑/↓ history · Tab completes · Ctrl+L clears</p>
@@ -773,7 +874,7 @@ export function Terminal() {
   /* ── mini filesystem (dev delighter) ────────────────────────────────── */
   function lsCmd() {
     if (cwd[0] === 'projects') {
-      pushConsole(<div className="out">{PROJECTS.map((p) => <span key={p.title} className="g">{slug(p)}.md&nbsp;&nbsp;</span>)}</div>);
+      pushConsole(<div className="out">{[...OPEN_SOURCE, ...PROJECTS].map((p) => <span key={p.title} className="g">{slug(p)}.md&nbsp;&nbsp;</span>)}</div>);
     } else if (cwd[0] === 'lab') {
       pushConsole(<div className="out">{LAB_REPOS.map((p) => <span key={p.title} className="g">{slug(p)}.md&nbsp;&nbsp;</span>)}</div>);
     } else {
@@ -786,17 +887,19 @@ export function Terminal() {
       );
     }
   }
+  /* paths are taken the way `ls` prints them: `cd projects/`, `cat lab/x.md`, `~/…` */
   function cdCmd(arg: string) {
-    const a = arg.trim();
-    if (!a || a === '~' || a === '/' || a === '..') { setCwd([]); pushConsole(<div className="out faint">— /home/akshat</div>); return; }
+    const a = arg.trim().replace(/^~\/?/, '').replace(/^\.\//, '').replace(/\/+$/, '');
+    if (!a || a === '..' || a === '.') { setCwd([]); pushConsole(<div className="out faint">— /home/akshat</div>); return; }
     if (a === 'projects' || a === 'lab') { setCwd([a]); pushConsole(<div className="out faint">— /home/akshat/{a}</div>); return; }
-    pushConsole(<div className="out rd">cd: {a}: no such directory</div>);
+    pushConsole(<div className="out rd">cd: {arg.trim()}: no such directory</div>);
   }
   function catCmd(arg: string) {
-    const a = arg.trim().replace(/\.md$/, '').replace(/\.pdf$/, '').toLowerCase();
+    const a = arg.trim().toLowerCase()
+      .replace(/^(~\/|\.\/)/, '').replace(/^(projects|lab)\//, '').replace(/\.(md|pdf)$/, '');
     const known = new Set(['about', 'experience', 'skills', 'contact', 'resume']);
-    if (known.has(a)) { exec(a); return; }
-    const p = [...PROJECTS, ...LAB_REPOS].find((x) => slug(x) === a);
+    if (known.has(a)) { setView({ k: a } as View); return; }
+    const p = ALL_PROJECTS.find((x) => slug(x) === a);
     if (p) { setView({ k: 'project', slug: slug(p) }); return; }
     pushConsole(<div className="out rd">cat: {arg || ''}: no such file</div>);
   }
@@ -825,7 +928,7 @@ export function Terminal() {
     }
   }
   function openRepo(id: string) {
-    const p = [...PROJECTS, ...LAB_REPOS].find((x) => slug(x) === id.toLowerCase());
+    const p = ALL_PROJECTS.find((x) => slug(x) === id.trim().toLowerCase());
     if (!p) { openProject(id); return; }
     pushConsole(<div className="out">opening <span className="g">{p.title}</span> → <a href={p.link} target="_blank" rel="noopener noreferrer">{p.link.replace('https://', '')} ↗</a></div>);
     window.open(p.link, '_blank', 'noopener');
@@ -892,8 +995,54 @@ export function Terminal() {
   }, [booting]);
 
   /* the deep link is resolved in the state initialiser above, so all this has
-     left to do is put the caret in the command line once the splash clears */
-  useEffect(() => { if (!booting) focusDesktop(); }, [booting, focusDesktop]);
+     left to do is put the caret in the command line once the splash clears —
+     and remember the splash was seen, so this tab doesn't sit through it twice */
+  useEffect(() => {
+    if (booting) return;
+    focusDesktop();
+    try { sessionStorage.setItem('booted', '1'); } catch { /* no storage */ }
+  }, [booting, focusDesktop]);
+
+  /* view → URL (see viewHash). The very first sync only tidies the address —
+     an old-style #project%20onveef becomes #projects/onveef — and a view that
+     came FROM the URL (Back/Forward) never pushes a fresh entry on top. */
+  const syncedRef = useRef(false);
+  const popRef = useRef(false);
+  useEffect(() => {
+    const fromPop = popRef.current;
+    popRef.current = false;
+    const want = viewHash(view);
+    if (want === null) return;
+    let cur = location.hash;
+    try { cur = decodeURIComponent(cur); } catch { /* keep it raw */ }
+    if (cur === want) { syncedRef.current = true; return; }
+    const url = want || location.pathname + location.search;
+    try {
+      if (syncedRef.current && !fromPop) history.pushState(null, '', url);
+      else history.replaceState(null, '', url);
+    } catch { /* sandboxed frame — the view still works, the URL just won't follow */ }
+    syncedRef.current = true;
+  }, [view]);
+
+  /* URL → view: the browser's Back/Forward, or a hash edited by hand */
+  useEffect(() => {
+    const onPop = () => { popRef.current = true; setView(parseHash(location.hash)); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  /* Esc goes home from anywhere: the back chip promises it, so it can't depend
+     on the caret happening to be in the command line (the prompt handles its
+     own Esc first — it clears completions and input before leaving) */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || overlay || booting) return;
+      if (e.target instanceof HTMLInputElement) return;
+      if (view.k !== 'home') run('home');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   /* the command line moves between the landing and the rail, so it remounts on
      that boundary — put the caret back afterwards */
@@ -910,9 +1059,10 @@ export function Terminal() {
   /* name the tab after the view, so back/forward and a wall of open tabs both
      say something more useful than the same title nine times */
   useEffect(() => {
+    const p = view.k === 'project' ? ALL_PROJECTS.find((x) => slug(x) === view.slug) : undefined;
     document.title = view.k === 'home'
       ? `Akshat Pandey — ${ROLE}`
-      : `${VIEW_TITLE[view.k] ?? view.k} · Akshat Pandey`;
+      : `${p?.title ?? VIEW_TITLE[view.k] ?? view.k} · Akshat Pandey`;
   }, [view]);
 
   /* The menu is the one zone allowed to give way — vertically on a short
@@ -960,8 +1110,8 @@ export function Terminal() {
       <div className="term boot" role="status" aria-label="booting">
         <pre className="boot-lines">
           <span className="faint">[ <span className="g">0.00</span> ] GRUB loading Zorin OS 18 …{'\n'}</span>
-          <span className="faint">[ <span className="g">0.31</span> ] kernel: waking data-platform engineer{'\n'}</span>
-          <span className="faint">[ <span className="g">0.58</span> ] starting: postgres redis rabbitmq celery … <span className="g">ok</span>{'\n'}</span>
+          <span className="faint">[ <span className="g">0.31</span> ] kernel: waking backend engineer{'\n'}</span>
+          <span className="faint">[ <span className="g">0.58</span> ] starting: postgres redis rabbitmq celery mediamtx … <span className="g">ok</span>{'\n'}</span>
           <span className="faint">[ <span className="g">0.79</span> ] systemd: reached target <span className="g">open-to-work.service</span>{'\n'}</span>
           <span className="dim">Last login: just now on tty1 — loading akshat@intozi …</span>
         </pre>
@@ -1004,7 +1154,13 @@ export function Terminal() {
         <main
           className="pane"
           ref={paneRef}
-          onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input')) focusDesktop(); }}
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('button, a, input, [role="button"]')) return;
+            // a drag that selected text ends in a click too — leave the selection
+            // alone so it can be copied, instead of moving focus to the prompt
+            if (window.getSelection()?.isCollapsed === false) return;
+            focusDesktop();
+          }}
         >
           {/* the way back, in the one place people look for it */}
           {!onLanding && (
@@ -1038,8 +1194,8 @@ export function Terminal() {
               <div className="rl">{'─'.repeat(18)}</div>
               <div className="rail-rows">
                 {frow('Role', ROLE)}
-                {frow('Focus', 'ingest · pipelines · MLOps')}
-                {frow('Data', 'Postgres · Redis · Celery')}
+                {frow('Focus', 'real-time data · video')}
+                {frow('Stack', 'Python · Django · FastAPI')}
                 {frow('Base', 'Gurugram, IN')}
                 {frow('Status', <span className="g">● open to work</span>)}
               </div>
@@ -1095,7 +1251,7 @@ export function Terminal() {
         )}
       </div>
 
-      {overlay === 'htop' && <Htop reducedMotion={RM} onExit={() => { setOverlay(null); focus(); }} />}
+      {overlay === 'htop' && <Htop reducedMotion={RM} onExit={closeHtop} />}
     </div>
   );
 }
