@@ -179,7 +179,7 @@ export const EXPERIENCES: Experience[] = [
 /* ───────────────────────────── skills ──────────────────────────── */
 /* the résumé's own groups, in its order */
 export const SKILL_GROUPS: { h: string; items: string[]; note?: string }[] = [
-  { h: 'languages', items: ['Python', 'SQL', 'Bash', 'TypeScript'] },
+  { h: 'languages', items: ['Python', 'SQL', 'Bash'] },
   { h: 'backend', items: ['FastAPI', 'Django', 'asyncio', 'SQLAlchemy 2.x', 'Alembic', 'REST APIs', 'WebSockets', 'SSE'] },
   {
     h: 'data & messaging',
